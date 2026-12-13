@@ -81,11 +81,13 @@
   .hero-photo img,.hero-photo .hero-photo-next{object-fit:cover;object-position:center 46%}
 }
 /* Hold each design, then crossfade gently without moving the nail details. */
-/* Three photographs: 4.2-second holds and 1.8-second crossfades. */
-.hero-photo .hero-photo-next{opacity:0;animation:hero-photo-second 18s ease-in-out infinite}
+/* Four photographs: 4.2-second holds and 1.8-second crossfades. */
+.hero-photo .hero-photo-next{opacity:0;animation:hero-photo-second 24s ease-in-out infinite}
 .hero-photo .hero-photo-third{animation-name:hero-photo-third}
-@keyframes hero-photo-second{0%,23.333%{opacity:0}33.333%,66.667%{opacity:1}66.668%,100%{opacity:0}}
-@keyframes hero-photo-third{0%,56.667%{opacity:0}66.667%,90%{opacity:1}100%{opacity:0}}
+.hero-photo .hero-photo-fourth{animation-name:hero-photo-fourth}
+@keyframes hero-photo-second{0%,17.5%{opacity:0}25%,50%{opacity:1}50.001%,100%{opacity:0}}
+@keyframes hero-photo-third{0%,42.5%{opacity:0}50%,75%{opacity:1}75.001%,100%{opacity:0}}
+@keyframes hero-photo-fourth{0%,67.5%{opacity:0}75%,92.5%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.hero-photo .hero-photo-next{animation:none;opacity:0}}
 
 /* Shared subtle background; centered details remain visible on mobile. */

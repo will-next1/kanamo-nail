@@ -40,6 +40,8 @@
 
 @media(min-width:768px){
   .catalog-page .coordinate-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  /* 3枚並ぶときは、一覧と同じく写真の枠を横5：縦4にそろえ、上下を切って枠いっぱいに表示する（切る位置は一覧の写真と同じ） */
+  .catalog-page .coordinate-photo img{aspect-ratio:5/4;object-fit:cover}
 }
 @media(max-width:559px){
   .catalog-page .coordinate-open{max-width:none}

@@ -572,6 +572,7 @@
         id: item.dataset.designId, anchor: item.id, alt: img.getAttribute('alt') || '',
         no: number ? number.textContent.trim() : '', small: smallestImage(img),
         width: img.getAttribute('width'), height: img.getAttribute('height'),
+        focus: img.style.objectPosition || '',   // 上下を切るときの位置（一覧の写真と同じにする）
       });
     });
     return designs;
@@ -631,6 +632,7 @@
       img.src = design.small;
       if (design.width && design.height) { img.width = design.width; img.height = design.height; }
       img.alt = design.alt;
+      if (design.focus) img.style.objectPosition = design.focus;
       img.decoding = 'async';
       photo.append(img);
       if (design.no) photo.append(element('span', 'coordinate-no', 'No.' + design.no));

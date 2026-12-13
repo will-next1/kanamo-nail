@@ -57,7 +57,7 @@
 /* 添削用の通し番号（ページごとに01から）。画像の左上に小さく表示 */
 .catalog-page .catalog-no{position:absolute;top:6px;left:6px;z-index:1;padding:2px 6px;font-family:var(--english);font-size:11px;line-height:1.3;letter-spacing:.04em;color:#666666;background:rgba(255,255,255,.9);border:1px solid #d8d8d8;border-radius:2px;pointer-events:none}
 
-/* 画像は元の縦横比のまま、全体を表示する（切り抜かない） */
+/* 1列で表示するときは、画像を元の縦横比のまま全体表示する（2列・3列のときは下の指定で上下を切ってそろえる） */
 .catalog-page .catalog-photo{display:block;width:100%;height:auto;background:#f3f1ee;border:1px solid var(--line)}
 
 .catalog-page .catalog-figure figcaption{padding-top:11px}
@@ -66,6 +66,12 @@
   .catalog-page .catalog-gallery{padding:0 32px}
   .catalog-page .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 24px}
   .catalog-page .catalog-item{max-width:none}
+  /* 2列・3列で並ぶときは、写真の枠を同じ大きさ（横5：縦4）にそろえる。
+     正方形・縦長の写真だけ大きく見えるのを防ぐため、枠からはみ出す上下を切って、枠いっぱいに表示する
+     （左右に余白は作らない。2026-11-14 指示）。切る位置は写真ごとに catalog-src/data/photo-focus.json で決め、
+     爪が切れないようにしている（指定がない写真は中央）。
+     1列で表示するスマホ幅では、これまでどおり元の縦横比で全体を表示する。 */
+  .catalog-page .catalog-gallery .catalog-photo{aspect-ratio:5/4;object-fit:cover}
 }
 @media(min-width:1180px){
   .catalog-page .catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
