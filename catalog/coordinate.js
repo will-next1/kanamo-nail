@@ -566,7 +566,6 @@
     document.querySelectorAll('.catalog-gallery .catalog-item[data-design-id]').forEach(item => {
       const img = item.querySelector('img.catalog-photo');
       if (!img || item.dataset.status !== 'published') return;
-      if (!item.id) item.id = 'design-' + item.dataset.designId;
       const number = item.querySelector('.catalog-no');
       designs.push({
         id: item.dataset.designId, anchor: item.id, alt: img.getAttribute('alt') || '',
@@ -641,27 +640,7 @@
       link.append(element('span', 'coordinate-which', `写真のうち「${item.which}」のデザイン`));
       link.append(element('span', 'coordinate-reason', item.reason),
         element('span', 'coordinate-jump', '一覧でこのデザインを見る ↓'));
-      link.addEventListener('click', event => {
-        const target = document.getElementById(design.anchor);
-        if (!target) return; // 見つからなければ、通常のリンク（#design-…）として動く
-        event.preventDefault();
-        document.querySelectorAll('.catalog-item.is-picked').forEach(node => node.classList.remove('is-picked'));
-        target.classList.add('is-picked');
-        // 一覧の該当デザインへ確実に移動する（ヘッダーの高さ分は styles.css の scroll-padding-top が空ける）
-        const align = () => {
-          try { target.scrollIntoView({ block: 'start', behavior: 'instant' }); } catch (error) { target.scrollIntoView(true); }
-        };
-        align();
-        // 移動の直後に写真の読み込みなどで位置がずれたら、一度だけ合わせ直す（その間にお客様がスクロールしていれば何もしない）
-        const landedAt = window.scrollY;
-        const landedTop = target.getBoundingClientRect().top;
-        setTimeout(() => {
-          if (window.scrollY === landedAt && Math.abs(target.getBoundingClientRect().top - landedTop) > 4) align();
-        }, 350);
-        history.replaceState(null, '', '#' + design.anchor);
-        target.tabIndex = -1;
-        target.focus({ preventScroll: true });
-      });
+      // ブラウザ標準のページ内リンクを使い、戻る操作と別タブでの写真表示を保つ。
       li.append(link);
       return li;
     }

@@ -37,7 +37,7 @@
 .catalog-page .catalog-facts dd{margin:0;font-size:13px;line-height:1.95}
 .catalog-page .catalog-facts .catalog-price{font-family:var(--english);font-size:25px;letter-spacing:-.01em;line-height:1.3}
 .catalog-page .catalog-facts .catalog-price small{font-size:16px;padding-right:3px}
-.catalog-page .catalog-smallprint{font-size:11px;color:var(--muted);line-height:1.95;margin-top:16px}
+.catalog-page .catalog-smallprint{font-size:13px;color:var(--muted);line-height:1.95;margin-top:16px}
 /* 狭い画面では見出しと内容を縦に積み、本文の折り返しを減らす */
 @media(max-width:559px){
   .catalog-page .catalog-facts{padding:20px}
@@ -150,11 +150,11 @@
 .catalog-page .menu-row-head h4{font-size:13px;font-weight:500;line-height:1.85;margin:0;flex:1 1 60%;min-width:0}
 .catalog-page .menu-prices{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
 .catalog-page .price-tag{display:inline-flex;align-items:baseline;gap:6px;font-family:var(--english);font-size:18px;letter-spacing:-.01em;white-space:nowrap}
-.catalog-page .price-tag small{font-family:var(--sans);font-size:10px;letter-spacing:.06em;color:var(--muted)}
+.catalog-page .price-tag small{font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--muted)}
 .catalog-page .price-tag--coupon{color:#7a5c1f}
 .catalog-page .price-tag--unknown{color:var(--muted);font-size:15px}
 .catalog-page .menu-row-desc{margin:7px 0 0;font-size:12px;line-height:1.95;color:var(--muted)}
-.catalog-page .menu-row-note{margin:6px 0 0;font-size:11px;line-height:1.85;color:#7a5c1f}
+.catalog-page .menu-row-note{margin:6px 0 0;font-size:12px;line-height:1.85;color:#7a5c1f}
 .catalog-page .menu-footnotes{margin-top:34px;padding:16px 18px;background:#f7f7f7;border:1px solid var(--line)}
 .catalog-page .menu-footnotes li{font-size:12px;line-height:1.95;color:var(--muted)}
 
@@ -204,3 +204,35 @@
 .catalog-page .back-top-float.is-visible{opacity:1;transform:none;pointer-events:auto}
 .catalog-page .back-top-float:hover,.catalog-page .back-top-float:focus-visible{background:#fbfaee;border-color:#999999}
 @media(max-width:760px){.catalog-page .back-top-float{right:14px;bottom:calc(82px + env(safe-area-inset-bottom));width:46px;height:46px;font-size:8px}}
+
+/* メニューの目次と各コースのデザイン一覧 */
+.catalog-page .catalog-head h1>span{display:inline-block;white-space:nowrap}
+.catalog-page .menu-toc{display:flex;flex-wrap:wrap;gap:0 28px;margin-bottom:26px}
+.catalog-page .menu-toc a{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:48px;flex:1 0 auto;font-size:13px;letter-spacing:.04em;border-bottom:1px solid #aaa}
+.catalog-page .menu-toc span{font:18px var(--serif);color:var(--muted)}
+.catalog-page .menu-design-link{margin-top:8px;font-size:13px;min-height:44px;gap:16px}
+.catalog-page .menu-footnotes a{text-decoration:underline;text-underline-offset:4px}
+.catalog-page .menu-toc a:hover{border-color:var(--ink)}
+@media(max-width:650px){
+  .catalog-page .menu-toc{display:grid;grid-template-columns:1fr}
+  .catalog-page .menu-design-link{font-size:12px;gap:10px}
+}
+
+/* 料金の例外と、初めて直接ご覧になる方へのご案内 */
+.catalog-page .off-terms{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.catalog-page .off-terms h2,.catalog-page .repair-contact h3{font:500 16px/1.8 var(--serif);letter-spacing:.06em;margin:0 0 6px}
+.catalog-page .off-terms dl{margin:4px 0 12px;max-width:420px;font-size:13px;line-height:1.8}
+.catalog-page .off-terms dl>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
+.catalog-page .off-terms dd{margin:0;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.catalog-page .menu-footnotes .text-link,.catalog-page .price-guide,.catalog-page .repair-contact a,.catalog-page .booking-access a{margin-top:10px;min-height:44px;text-decoration:none;font-size:13px;gap:14px}
+.catalog-page .repair-contact{margin:22px 0 14px;padding:18px 20px;background:#f7f7f7;border-left:2px solid #aa966b;font-size:13px;line-height:1.95}
+.catalog-page .repair-contact p{margin:0}
+.catalog-page .repair-contact a{font-size:16px;letter-spacing:.05em}
+.catalog-page .booking-access{margin:18px auto 0;font-size:13px;line-height:1.95;letter-spacing:.035em}
+.catalog-page .booking-access span{display:inline-block}
+.catalog-page .booking-access a{margin-top:2px}
+@media(max-width:420px){
+  .catalog-page .booking-access{font-size:12px}
+  .catalog-page .menu-footnotes .text-link{font-size:12px;gap:8px}
+  .catalog-page .off-terms dl{font-size:13px;letter-spacing:0}
+}

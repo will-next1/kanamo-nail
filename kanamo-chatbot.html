@@ -115,6 +115,8 @@
   @media (prefers-reduced-motion: reduce) { .kb-log { scroll-behavior: auto; } }
 
   .msg { display: flex; gap: 12px; }
+  .msg.price-message .bubble p { white-space: pre-line; }
+  .msg.price-message .amount { white-space: nowrap; }
   .msg .who {
     width: 30px; height: 30px; flex: none; margin-top: 4px;
     border: .8px solid var(--line); background: var(--white); color: var(--rose);
@@ -310,13 +312,15 @@ const SALON = {
   holiday: "不定休",
   yearEndHoliday: "**年末年始休業のご案内**　12月31日から1月3日までお休みとさせていただきます。",
   reserve: "https://beauty.hotpepper.jp/kr/slnH000801816/coupon/",
+  myPage: "https://beauty.hotpepper.jp/CSP/my/myPage/",
   review: "https://beauty.hotpepper.jp/kr/slnH000801816/review/",
   instagram: "https://www.instagram.com/nailsalon_kanamo/",
-  gmap: "https://www.google.com/maps/search/?api=1&query=Nail%20Salon%20Kanamo",
-  ymap: "https://map.yahoo.co.jp/search?q=Nail%20Salon%20Kanamo",
+  get mapQuery() { return encodeURIComponent(this.name + " " + this.address); },
+  get gmap() { return "https://www.google.com/maps/search/?api=1&query=" + this.mapQuery; },
+  get ymap() { return "https://map.yahoo.co.jp/search?q=" + this.mapQuery; },
   /* 2026-09-22: 旧 Google Sites から公式ホームページ内の新ページへ変更（このファイルはサイト直下に置く前提の相対パス） */
-  warranty: "catalog/warranty/index.html",
-  menuPage: "catalog/menu/index.html",
+  warranty: "/catalog/warranty/",
+  menuPage: "/catalog/menu/",
 };
 
 const MAIN_MENU = [
@@ -324,16 +328,21 @@ const MAIN_MENU = [
   { label: "ネイルデザインのご相談", to: "design_search" },
   { label: "メニュー・料金", to: "menu" },
   { label: "アクセス・営業時間", to: "access" },
-  { label: "施術保証・再来特典", to: "warranty" },
+  { label: "施術保証・再来店特典", to: "warranty" },
   { label: "よくあるご質問", to: "faq" },
   { label: "サロンについて", to: "about" },
 ];
 
-// デザイン相談と既存料金表で、同じ税込クーポン価格を使う。
-const COUPON = {
-  color: "¥6,999", french: "¥7,299", magnet: "¥7,299", flash: "¥7,299", clear: "¥5,999",
-  standard: "¥7,499", special: "¥8,499", foot: "¥8,499", custom: "¥9,999",
+// [通常, クーポン]。価格と再来特典は check_chat_pricing.mjs で料金表の原本と照合する。
+const PRICES = {
+  color: [7500,6999], french: [7800,7299], magnet: [7800,7299], flash: [7800,7299], clear: [7000,5999],
+  standard: [8500,7499], special: [9800,8499], foot: [10000,8499], custom: [10800,9999],
 };
+const OFF = { own: 0, new: 0, repeat: 700, hard: 2000 };
+const BENEFIT = 500;
+const money = n => "¥" + n.toLocaleString("ja-JP");
+const displayPrices = i => Object.fromEntries(Object.entries(PRICES).map(([k, row]) => [k, money(row[i])]));
+const REGULAR = displayPrices(0), COUPON = displayPrices(1);
 const DESIGN_MENU = {
   color: { name: "ワンカラー", price: COUPON.color, note: "色を均一にのせてすっきり。150色から2色まで選べます。" },
   grad: { name: "カラーグラデーション", price: COUPON.color, note: "根元から爪先へ色をぼかし、やさしい印象に。" },
@@ -347,7 +356,7 @@ const DESIGN_MENU = {
   footColor: { name: "フットワンカラー", price: COUPON.color, note: "150色から2色まで。ウォーターケア付きです。" },
   custom: { name: "ジェルつけ放題（90分）", price: COUPON.custom, note: "再来のお客様限定。持ち込みのデザインは時間内にできる範囲でご相談ください。" },
 };
-const offNote = "付け替え時、再来の方の他店ソフトジェルオフは＋¥700、ハードジェル・スカルプのオフは＋¥2,000です。";
+const offNote = "付け替え時、再来の方の他店ソフトジェルオフは＋" + money(OFF.repeat) + "、ハードジェル・スカルプのオフは＋" + money(OFF.hard) + "です。";
 
 const KANAMO_DATA = {
   start: {
@@ -402,7 +411,7 @@ const KANAMO_DATA = {
     list: [
       "**1. デザインを確認**　定額デザインから気になるデザインを選びます（店内サンプルを含む約450デザイン）",
       "**2. 予約**　Hot Pepper Beauty からご予約。亀裂補修・長さ出しは本数を記載",
-      "**3. ご来店**　カラー変更・配置変更はご来店時にご案内します",
+      "**3. ご来店**　色や配置はご来店時にご相談ください。フット定額は一部のデザインが対象です。",
     ],
     text2: ["初めての方には、ほどよくアートを楽しめる **スタンダード定額（¥7,499）** がおすすめです。"],
     links: [
@@ -414,10 +423,10 @@ const KANAMO_DATA = {
     ],
   },
   cancel: {
-    text: ["**キャンセル料はかかりません。**", "ご予約の **変更・キャンセルは可能** です。", "ご都合が変わった際は、分かり次第お早めにお手続きをお願いいたします。", "当日のキャンセルにつきましては、お控えいただけますと幸いです。"],
-    text2: ["※このチャットでは、予約の確定・変更・キャンセルの手続きはできません。"],
+    text: ["**予約の変更・キャンセル**", "ネット予約は、マイページで該当の予約を開き、画面の案内に沿ってお手続きください。", "電話予約の方や操作にお困りの方は、お早めにお電話ください。"],
+    text2: ["キャンセル料はかかりません。当日のキャンセルはお控えください。", "このチャットでは手続きできません。"],
     links: [
-      { label: "Hot Pepper Beautyを開く", url: SALON.reserve },
+      { label: "マイページで予約を確認する", url: SALON.myPage },
       { label: "電話する " + SALON.tel, url: SALON.telHref },
     ],
     next: [{ label: "予約についてに戻る", to: "reserve" }],
@@ -457,9 +466,10 @@ const KANAMO_DATA = {
 
   /* ---------------- メニュー ---------------- */
   menu: {
-    text: ["メニュー・料金のご案内です。すべてのジェルメニューは **パラジェル・丁寧なケア・ソフトジェルオフ代・税込** のコミコミ価格です。"],
+    text: ["ジェルネイルの料金にはパラジェルと丁寧なケアが含まれます。表示は税込です。", "ソフトジェルの付け替えオフは、ご新規の方の他店分と再来の方の当店分が無料です。", offNote],
     links: [{ label: "メニュー表（全体）を見る", url: SALON.menuPage }],
     next: [
+      { label: "料金を計算する", calc: {} },
       { label: "定額メニュー（人気）", to: "teigaku" },
       { label: "ハンド その他メニュー", to: "hand_other" },
       { label: "フット メニュー", to: "foot_menu" },
@@ -485,7 +495,7 @@ const KANAMO_DATA = {
     ],
   },
   std: {
-    text: ["**スタンダード定額　¥7,499**（税込・クーポン価格 / 通常 ¥8,500）", "シンプル・オフィス向けから、ほどよくアートを楽しめるデザインまで。毎月デザインを更新しています。", "パラジェル＆ソフトジェルオフ込み。カラー変更・配置変更もご来店時にご案内します。"],
+    text: ["**スタンダード定額　" + COUPON.standard + "**（税込・クーポン価格 / 通常 " + REGULAR.standard + "）", "シンプル・オフィス向けから、ほどよくアートを楽しめるデザインまで。毎月デザインを更新しています。", "パラジェル込み。", offNote, "カラー変更・配置変更もご来店時にご案内します。"],
     links: [
       { label: "予約サイトへ", url: SALON.reserve },
     ],
@@ -495,7 +505,7 @@ const KANAMO_DATA = {
     ],
   },
   spc: {
-    text: ["**スペシャル定額　¥8,499**（税込・クーポン価格 / 通常 ¥9,800）", "トレンドを取り入れた、華やかで特別感のあるアートデザイン。毎月デザインを更新しています。", "パラジェル＆ソフトジェルオフ込み。"],
+    text: ["**スペシャル定額　" + COUPON.special + "**（税込・クーポン価格 / 通常 " + REGULAR.special + "）", "トレンドを取り入れた、華やかで特別感のあるアートデザイン。毎月デザインを更新しています。", "パラジェル込み。", offNote],
     links: [
       { label: "予約サイトへ", url: SALON.reserve },
     ],
@@ -505,7 +515,7 @@ const KANAMO_DATA = {
     ],
   },
   foot_teigaku: {
-    text: ["**フット定額　¥8,499**（税込・クーポン価格 / 通常 ¥10,000）", "毎月デザインを更新。約150種の豊富なサンプルからお選びいただけます。", "パラジェル＆ソフトジェルオフ込み。"],
+    text: ["**フット定額　" + COUPON.foot + "**（税込・クーポン価格 / 通常 " + REGULAR.foot + "）", "毎月デザインを更新。約150種の豊富なサンプルからお選びいただけます。", "パラジェル込み。", offNote],
     links: [
       { label: "予約サイトへ", url: SALON.reserve },
     ],
@@ -518,12 +528,12 @@ const KANAMO_DATA = {
     text: ["ハンドのその他メニューです（税込・通常価格）。"],
     text2: ["クーポン価格は **Hot Pepper Beauty で発行中のクーポン** の料金です。クーポンのご提示がなくても、クーポン価格がある場合はそちらを適用しています。"],
     table: [
-      { name: "ジェルつけ放題（90分）", price: "¥10,800", note: "再来のお客様限定。クーポン " + COUPON.custom + "。時間内自由・持ち込みOK" },
-      { name: "ワンカラー or グラデーション", price: "¥7,500", note: "クーポン " + COUPON.color + "。150色から2色まで。ラメまたはホロ込み" },
-      { name: "フレンチ", price: "¥7,800", note: "クーポン " + COUPON.french + "。斜め・逆フレンチOK。ラメラインまたはホロ込み" },
-      { name: "マグネットジェル", price: "¥7,800", note: "クーポン " + COUPON.magnet + "。約50色。磁石の当て方で輝きが変わります" },
-      { name: "フラッシュジェル", price: "¥7,800", note: "クーポン " + COUPON.flash + "。約15色から選択" },
-      { name: "上品な透明ジェル", price: "¥7,000", note: "クーポン " + COUPON.clear + "。色なし。艶やかで健康的な仕上がり" },
+      { name: "ジェルつけ放題（90分）", price: REGULAR.custom, note: "再来のお客様限定。クーポン " + COUPON.custom + "。時間内自由・持ち込みOK" },
+      { name: "ワンカラー or グラデーション", price: REGULAR.color, note: "クーポン " + COUPON.color + "。150色から2色まで。ラメまたはホロ込み" },
+      { name: "フレンチ", price: REGULAR.french, note: "クーポン " + COUPON.french + "。斜め・逆フレンチOK。ラメラインまたはホロ込み" },
+      { name: "マグネットジェル", price: REGULAR.magnet, note: "クーポン " + COUPON.magnet + "。約50色。磁石の当て方で輝きが変わります" },
+      { name: "フラッシュジェル", price: REGULAR.flash, note: "クーポン " + COUPON.flash + "。約15色から選択" },
+      { name: "上品な透明ジェル", price: REGULAR.clear, note: "クーポン " + COUPON.clear + "。色なし。艶やかで健康的な仕上がり" },
       { name: "ハンドケアセット", price: "¥4,200", note: "甘皮カット・形整え・ツヤ仕上げ。ジェルオフは別料金（男性不可）" },
     ],
     links: [{ label: "クーポンサイトを見る", url: SALON.reserve }, { label: "メニュー表（全体）を見る", url: SALON.menuPage }],
@@ -537,12 +547,12 @@ const KANAMO_DATA = {
     text2: ["クーポン価格は **Hot Pepper Beauty で発行中のクーポン** の料金です。クーポンのご提示がなくても、クーポン価格がある場合はそちらを適用しています。"],
     links: [{ label: "クーポンサイトを見る", url: SALON.reserve }],
     table: [
-      { name: "フット定額", price: "¥10,000", note: "クーポン " + COUPON.foot + "。毎月デザイン更新" },
-      { name: "フットワンカラー", price: "¥7,500", note: "クーポン " + COUPON.color + "。150色から2色までOK。ウォーターケア付き" },
-      { name: "フットマグネットジェル", price: "¥7,800", note: "クーポン " + COUPON.magnet + "。約50色" },
-      { name: "フットフラッシュジェル", price: "¥7,800", note: "クーポン " + COUPON.flash + "。約15色。存在感抜群" },
-      { name: "フットジェルつけ放題（90分）", price: "¥10,800", note: "再来のお客様限定。クーポン " + COUPON.custom + "。こだわりデザインを詰め込めます" },
-      { name: "上品な透明ジェル（フット）", price: "¥7,000", note: "クーポン " + COUPON.clear + "。クリアジェルで艶やかに" },
+      { name: "フット定額", price: REGULAR.foot, note: "クーポン " + COUPON.foot + "。毎月デザイン更新" },
+      { name: "フットワンカラー", price: REGULAR.color, note: "クーポン " + COUPON.color + "。150色から2色までOK。ウォーターケア付き" },
+      { name: "フットマグネットジェル", price: REGULAR.magnet, note: "クーポン " + COUPON.magnet + "。約50色" },
+      { name: "フットフラッシュジェル", price: REGULAR.flash, note: "クーポン " + COUPON.flash + "。約15色。存在感抜群" },
+      { name: "フットジェルつけ放題（90分）", price: REGULAR.custom, note: "再来のお客様限定。クーポン " + COUPON.custom + "。こだわりデザインを詰め込めます" },
+      { name: "上品な透明ジェル（フット）", price: REGULAR.clear, note: "クーポン " + COUPON.clear + "。クリアジェルで艶やかに" },
       { name: "フットケアセット", price: "¥4,200", note: "形整え・甘皮カット・ツヤ出し。ジェルオフは別料金（男性不可）" },
     ],
     next: [
@@ -555,8 +565,8 @@ const KANAMO_DATA = {
     table: [
       { name: "再来のお客様 自店ジェルオフ", price: "¥0", note: "付け替え時" },
       { name: "新規のお客様 他店ソフトジェルオフ", price: "¥0", note: "付け替え時" },
-      { name: "再来のお客様 他店ソフトジェルオフ", price: "¥700", note: "付け替え時" },
-      { name: "ハードジェル・スカルプのオフ", price: "¥2,000", note: "付け替え時" },
+      { name: "再来のお客様 他店ソフトジェルオフ", price: money(OFF.repeat), note: "付け替え時" },
+      { name: "ハードジェル・スカルプのオフ", price: money(OFF.hard), note: "付け替え時" },
       { name: "オフのみ（自店ジェル・ケア込み）", price: "¥3,900", note: "形整え・甘皮カット・ツヤ出し込み" },
       { name: "オフのみ（他店ジェル・ケア込み）", price: "¥5,000", note: "ハードジェルは別途 ¥2,100" },
       { name: "オフのみ（自店ソフトジェル・除去のみ）", price: "¥3,000", note: "ケアなし" },
@@ -572,11 +582,15 @@ const KANAMO_DATA = {
     ],
   },
   other_off: {
-    text: ["他店様のソフトジェルが付いている場合、ご新規様はお付け替え時のオフが無料です。再来のお客様の他店ソフトジェルオフは700円、ハードジェル・スカルプのお付け替えオフは2,000円です。"],
+    text: ["他店ソフトジェルの付け替えオフは、**再来の方は" + OFF.repeat + "円、ご新規の方は無料**です。", "ハードジェル・スカルプの付け替えオフは" + OFF.hard.toLocaleString("ja-JP") + "円です。オフのみの場合は別料金です。"],
     next: [
       { label: "付け替えオフの料金を見る", to: "off_replace" },
       { label: "オフのみの料金を見る", to: "off_only" },
     ],
+  },
+  sculpt_off_only: {
+    text: ["**スカルプのオフのみ**をご希望の方は、施術の可否と料金をお電話でご確認ください。"],
+    links: [{ label: "電話する " + SALON.tel, url: SALON.telHref }],
   },
   other_off_only: {
     text: ["他店様のジェルの **オフのみ**（お付け替えなし）は、**ケア込み ¥5,000**（税込）です。ファイリング・甘皮ケア・バフィングが含まれます。", "**ハードジェルのオフは別途 +¥2,100** です。"],
@@ -592,8 +606,8 @@ const KANAMO_DATA = {
     table: [
       { name: "再来のお客様 自店ジェルオフ", price: "¥0", note: "付け替え時" },
       { name: "新規のお客様 他店ソフトジェルオフ", price: "¥0", note: "付け替え時" },
-      { name: "再来のお客様 他店ソフトジェルオフ", price: "¥700", note: "付け替え時" },
-      { name: "ハードジェル・スカルプのオフ", price: "¥2,000", note: "付け替え時" },
+      { name: "再来のお客様 他店ソフトジェルオフ", price: money(OFF.repeat), note: "付け替え時" },
+      { name: "ハードジェル・スカルプのオフ", price: money(OFF.hard), note: "付け替え時" },
     ],
     next: [{ label: "オフのみの料金を見る", to: "off_only" }],
   },
@@ -615,7 +629,7 @@ const KANAMO_DATA = {
       "**税込** 表示",
       "**施術日を含む7日間のお直し保証**（当店の不備があった爪のお直し料金は無料。オフが必要な場合は別途1本 ¥300）",
     ],
-    text2: ["※再来店時の他店オフは +¥700、ハードジェル・スカルプのオフは +¥2,000 です。"],
+    text2: ["※再来店時の他店オフは +" + money(OFF.repeat) + "、ハードジェル・スカルプのオフは +" + money(OFF.hard) + " です。"],
     next: [
       { label: "定額メニューを見る", to: "teigaku" },
       { label: "施術保証の詳細", to: "warranty_detail" },
@@ -695,30 +709,34 @@ const KANAMO_DATA = {
 
   /* ---------------- 保証・特典 ---------------- */
   warranty: {
-    text: ["施術保証と再来特典のご案内です。"],
+    text: ["施術保証と再来店特典のご案内です。"],
     next: [
       { label: "施術保証の内容", to: "warranty_detail" },
       { label: "再来店特典", to: "repeat" },
       { label: "人工爪の注意事項", to: "care" },
     ],
   },
+  length_warranty: {
+    text: ["**1cm以上の長さ出しは施術保証の対象外です。**", "お直しのご相談はサロンへお電話ください。"],
+    links: [{ label: "施術保証の詳細を見る", url: SALON.warranty }, { label: "電話する " + SALON.tel, url: SALON.telHref }],
+  },
   warranty_detail: {
-    text: ["**施術保証（ジェル・スカルプチュア）**", "お直しは **当店で施術したネイルのみ** 受け付けています。他店で施術されたネイルのお直しは受け付けておりません。", "保証期間は **施術日を含む7日間** です。", "保証期間内のお直しでも、**オフが必要な場合は別途1本 ¥300** を頂戴します。", "**保証期間を過ぎたお直しは有料です。** ジェルは **1本 ¥550**（オフが必要な場合は別途1本 ¥300）、スカルプは **1本 ¥1,100** です。"],
+    text: ["**施術保証（ジェル・スカルプチュア）**", "お直しは **当店で施術したネイルのみ** 受け付けています。他店で施術されたネイルのお直しは受け付けておりません。", "保証期間は **施術日を含む7日間** です。", "保証対象のジェルのお直しでも、**オフが必要な場合は別途1本 ¥300** を頂戴します。", "**保証期間を過ぎたお直しは有料です。** ジェルは **1本 ¥550**（オフが必要な場合は別途1本 ¥300）、スカルプは **1本 ¥1,100** です。"],
     list: [
       "**対象**：サロンの不備による剥がれ・浮き・石落ち・パーツ落ち・折れ",
       "**内容**：問題のあった爪のみ無料でお直し（デザイン・色の変更は不可。不備のない爪のリムーブは1本 ¥330）",
       "**回数**：1施術につき1回限り",
       "**ご連絡**：保証期間を過ぎてからのご連絡は対象外です",
-      "**対象外**：お客様の不注意や故意による破損、爪先への負担、亀裂未処理の爪、二枚爪、施術時にご説明済みの項目",
+      "**対象外**：ネイルカラー、1cm以上の長さ出し、お客様の不注意や故意による破損、爪先への負担、亀裂未処理の爪、二枚爪、施術時にご説明済みの項目",
     ],
-    links: [{ label: "保証の詳細ページを見る", url: SALON.warranty }],
+    links: [{ label: "保証について電話で相談する " + SALON.tel, url: SALON.telHref }, { label: "保証の詳細ページを見る", url: SALON.warranty }],
     next: [
       { label: "再来店特典", to: "repeat" },
       { label: "お直し料金を見る", to: "off" },
     ],
   },
   repeat: {
-    text: ["**再来店特典**", "**3週間以内** の付け替えで **¥500割引** となります。", "爪の伸びが遅い方でも、ベストな状態を保てるのは3週間が限度と考えているためです。"],
+    text: ["**再来店特典**", "当店での前回の施術から **3週間以内** にお付け替えいただくと **" + BENEFIT + "円割引** になります。", "爪の伸びが遅い方でも、ベストな状態を保てるのは3週間が限度と考えているためです。"],
     links: [{ label: "予約サイトへ", url: SALON.reserve }],
     next: [{ label: "人工爪の注意事項", to: "care" }],
   },
@@ -810,7 +828,7 @@ const KANAMO_DATA = {
     ],
   },
   faq_offfree: {
-    text: ["はい、**ソフトジェルのお付け替えオフは料金に含まれて** おります。", "なお、再来店時の他店オフは **¥700**、ハードジェル・スカルプのオフは別途 **¥2,000** を頂戴しております。"],
+    text: ["ソフトジェルの付け替えオフは、**ご新規の方の他店分と、再来の方の当店分が無料**です。", offNote, "オフのみの場合は別料金です。"],
     next: [
       { label: "オフ・オプション料金一覧", to: "off" },
       { label: "他の質問を見る", to: "faq" },
@@ -839,7 +857,7 @@ const KANAMO_DATA = {
     ],
   },
   faq_lift: {
-    text: ["お直しは **当店で施術したネイルのみ** 受け付けています。他店で施術されたネイルのお直しは受け付けておりません。", "当店では **施術保証** がございます（施術日を含む7日間）。", "サロンの不備による剥がれ・浮き・石落ち・パーツ落ち・折れは、問題のあった爪のお直し料金が無料です。", "保証期間内のお直しでも、**オフが必要な場合は別途1本 ¥300** を頂戴します。", "**保証期間を過ぎたお直しは有料です。** ジェルは **1本 ¥550**（オフが必要な場合は別途1本 ¥300）、スカルプは **1本 ¥1,100** です。", "お直しをご希望の場合は、まずはお電話または予約サイトからご予約ください。"],
+    text: ["お直しは **当店で施術したネイルのみ** 受け付けています。他店で施術されたネイルのお直しは受け付けておりません。", "当店では **施術保証** がございます（施術日を含む7日間）。", "サロンの不備による剥がれ・浮き・石落ち・パーツ落ち・折れは、問題のあった爪のお直し料金が無料です。", "保証対象のジェルのお直しでも、**オフが必要な場合は別途1本 ¥300** を頂戴します。", "**保証期間を過ぎたお直しは有料です。** ジェルは **1本 ¥550**（オフが必要な場合は別途1本 ¥300）、スカルプは **1本 ¥1,100** です。", "お直しをご希望の場合は、まずはお電話または予約サイトからご予約ください。"],
     links: [{ label: "電話する " + SALON.tel, url: SALON.telHref }],
     next: [
       { label: "保証の詳細を見る", to: "warranty_detail" },
@@ -1200,6 +1218,9 @@ const INTENTS = [
   { q: "アレルギーや痛み・腫れがある場合は？", to: "faq_health", keys: ["アレルギー", "アレルギ", "痛い", "痛み", "痛く", "腫れ", "腫れて"] },
   { q: "長さ出しだけの予約は？", to: "length_only", keys: ["長さ出しだけ", "長さ出しのみ", "長さだしだけ", "長さだしのみ"] },
   { q: "スカルプの新規施術について", to: "sculpt", keys: ["スカルプ", "スカルプチュア"] },
+  { q: "料金を計算する", to: "price_calc", keys: [] },
+  { q: "スカルプのオフのみはできますか？", to: "sculpt_off_only", keys: [] },
+  { q: "ジェルのオフのみの料金は？", to: "off_only", keys: [] },
   { q: "他店ジェルのオフのみの料金は？", to: "other_off_only", keys: [] },
   { q: "このチャットで予約を確定できますか？", to: "reserve_request", keys: [] },
   { q: "ありがとう", to: "thanks", keys: [] },
@@ -1239,6 +1260,7 @@ const INTENTS = [
   { q: "爪が短い・薄い・傷んでいても大丈夫？", to: "faq_damage", keys: ["短い", "薄い", "傷ん", "弱い", "二枚爪", "深爪", "ボロボロ", "痛んで", "噛み", "自爪が"] },
   { q: "ジェルはどのくらい持つ？", to: "lasting", keys: ["持ち", "もち", "どのくらい持", "何週間", "浮きやすい", "長持ち", "周期", "頻度"] },
   { q: "すぐ浮いた・取れた場合は？", to: "faq_lift", keys: ["浮いた", "浮いて", "浮きました", "取れた", "取れて", "取れました", "とれました", "剥がれ", "はがれ", "欠けた", "パーツが", "ストーンが"] },
+  { q: "長さ出しの保証条件は？", to: "length_warranty", keys: [] },
   { q: "施術保証はある？", to: "warranty_detail", keys: ["保障", "保証", "お直し", "直して", "無料で直"] },
   { q: "再来店特典・割引はある？", to: "repeat", keys: ["再来", "リピート", "割引", "特典", "安く", "お得", "2回目", "二回目", "次回"] },
   { q: "クーポンはある？", to: "coupon", keys: ["クーポン", "キャンペーン", "セール", "学割", "初回割"] },
@@ -1425,7 +1447,7 @@ const INTENTS = [
   const hasFoot = t => /ふっと|足元|足(?:の|も|に|は|なら|だと|で|を|爪|ねいる)|ぺでぃ|foot|^足$/.test(t);
   const hasHand = t => /はんど|手元|^手(?:の|も|は|なら|だと|で|を|$)|hand/.test(t);
   const offRequest = /おふ(?!ぃす)|除去|外し|外す|はずし|はずす/;
-  const discountRequest = /割引|円引|円びき|再来特典|(?:前回|来店|施術).*(?:週間|日目|日後)/;
+  const discountRequest = /割引|割り引|円引|円びき|再来(?:店)?特典|(?:前回|来店|施術).*(?:週間|日目|日後)/;
   const amountOf = price => Number(price.replace(/[¥,]/g, ""));
   const yen = amount => amount.toLocaleString("ja-JP") + "円";
   function budgetLimit(t) {
@@ -1479,52 +1501,133 @@ const INTENTS = [
     return { "マグネット":"magnet", "フラッシュ":"flash", "ワンカラー":foot ? "footColor" : "color",
       "グラデーション":"grad", "クリア":"clear" }[style] || "french";
   }
-  // 予約前の合計は、掲載のある単独メニューと明示された付け替え条件に限定する。
-  function replacementPrice(t, pref, row) {
-    const base = amountOf(row.price);
-    const area = pref.foot ? "フット" : "ハンド";
-    const name = row.name.startsWith(area) ? row.name : area + "の" + row.name;
-    const off = offRequest.test(t) && !/おふ(?:は|が)?(?:なし|無し|不要)/.test(t);
-    const hard = /はーど|すかるぷ/.test(t);
-    const repeat = /再来|りぴーたー|2回目|二回目|通って/.test(t);
-    const other = /他店|別の(?:店|さろん)|ほかの(?:店|さろん)/.test(t);
-    const own = /自店|当店|かなもで|こちらで/.test(t);
-    const soft = /そふと/.test(t);
-    const details = [];
-    let total = base;
-    if (off) {
-      if (hard) {
-        const fee = amountOf(KANAMO_DATA.off.table.find(r => r.name.includes("ハードジェル・スカルプ")).price);
-        total += fee;
-        details.push("ハードジェル・スカルプの付け替えオフは" + yen(fee) + "です。");
-      } else if (other && soft && repeat && !pref.firstVisit) {
-        const fee = amountOf(KANAMO_DATA.off.table.find(r => r.name.includes("再来") && r.name.includes("他店")).price);
-        total += fee;
-        details.push("再来の方の他店ソフトジェル付け替えオフは" + yen(fee) + "です。");
-      } else if (other && soft && pref.firstVisit && !repeat) {
-        details.push("初回の他店ソフトジェル付け替えオフは無料です。");
-      } else if (own && !other && !pref.firstVisit) {
-        details.push("当店のソフトジェルの付け替えオフは無料です。");
-      } else {
-        pref.pendingOff = (other ? "他店" : own ? "自店" : "") + (soft ? "そふとじぇる" : "") + "おふ";
-        if (other && soft) return [name + "に他店ソフトジェルの付け替えオフを含めた料金は、ご来店回数によって変わります。",
-          "初回はオフ無料で税込" + yen(base) + "、再来はオフ代700円を含めて税込" + yen(base + 700) + "です。初めてのご来店ですか？"];
-        return [name + "は税込" + yen(base) + "です。付け替えオフは当店のソフトジェルと、ご新規の方の他店ソフトジェルが無料です。",
-          "合計を確認するため、初回か再来か、どちらのお店のどの種類のジェルかをお聞かせください。"];
-      }
+  // 料金計算は単一メニューの付け替えに限定。自由入力もボタンも同じ状態を渡す。
+  const replaceWords = /付け替え|付けかえ|つけかえ|付替え?|つけ替え/;
+  const courseWords = {
+    standard: /すたんだーど(?:の?定額)?/, special: /すぺしゃる(?:の?定額)?/, foot: /ふっとの?定額/,
+    color: /わんからー/, grad: /(?:からー)?ぐらで(?:ーしょん)?/, french: /ふれんち/,
+    magnet: /まぐねっと/, flash: /ふらっしゅ/, clear: /(?:上品な)?透明じぇる|くりあ(?:じぇる)?/,
+    custom: /(?:つけ|付け)放題/,
+  };
+  const coursesIn = t => Object.keys(courseWords).filter(k => courseWords[k].test(t));
+  const priceLink = { label: "料金表を見る", url: SALON.menuPage };
+  const startPrice = { label: "料金を計算する", calc: {} };
+  const priceHelp = {
+    id: "price_help", text: ["この条件の合計は、お電話でご確認ください。"],
+    links: [priceLink, { label: "電話で相談する " + SALON.tel, url: SALON.telHref }],
+    next: [startPrice],
+  };
+  const priceExtras = /長さ|補修|補強|ふろーたー|亀裂|ひび|りぺあ|ぱーつ|すとーん|追加|本|あーと|けあせっと|同時|両方/;
+  const courseName = s => (s.foot && s.key !== "foot" ? "フット" : "") + DESIGN_MENU[s.key].name;
+  const baseAmount = s => PRICES[s.key === "grad" ? "color" : s.key][s.regular ? 0 : 1];
+  const priceChoice = (s, label, fields) => ({ label, calc: { ...s, ...fields } });
+  function priceStep(s) {
+    const ask = (prompt, next, binary = false) => ({
+      id: "price_calc", calc: s, binary, text: [(s.key ? "**" + courseName(s) + "**\n" : "") + prompt],
+      next: [...next, { label: "わからない・追加施術あり", to: priceHelp }],
+    });
+    const choice = (label, fields) => priceChoice(s, label, fields);
+    if (!s.key) {
+      if (s.foot == null) return ask("どちらの料金を調べますか？", [
+        choice("ハンド", { foot: false }), choice("フット", { foot: true }),
+      ]);
+      const keys = s.foot ? ["foot", "color", "magnet", "flash", "clear", "custom"] : Object.keys(courseWords).filter(k => k !== "foot");
+      return ask("メニューを1つお選びください。", keys.map(key =>
+        choice(DESIGN_MENU[key].name, { key })));
     }
-    if (discountRequest.test(t)) {
-      const elapsed = t.match(/(\d+)(週間|日)(?!月)/);
-      const days = elapsed && Number(elapsed[1]) * (elapsed[2] === "週間" ? 7 : 1);
-      if (pref.firstVisit || other || /以上|超え|過ぎ/.test(t) || !days || days > 21) {
-        const limit = days > 21 ? "今回は3週間を過ぎているため、500円引きの対象外です。" : "当店での前回施術から3週間以内の付け替えが500円引きの対象です。";
-        return [limit, name + "の割引前の料金は税込" + yen(base) + "です。", ...details];
+    if (s.key === "custom" && s.visit === "new") return {
+      id: "price_restricted", text: ["ジェルつけ放題は再来の方限定です。"], next: [startPrice], links: [priceLink],
+    };
+    if (s.key === "custom" && !s.visit) return ask("当店のご利用は初めてですか？", [
+      choice("初めて", { visit: "new" }), choice("再来", { visit: "repeat" }),
+    ], true);
+    if (s.kind === "none" && (s.source || s.within != null)) return priceHelp;
+    if (s.source === "own" && s.visit === "new") return priceHelp;
+    if (!s.kind) {
+      const options = [];
+      if (!s.removal && !s.source && s.within == null) options.push(choice("オフなし", { kind: "none" }));
+      if (s.source) options.push(choice("ソフトジェル", { kind: "soft" }));
+      else {
+        if (s.visit !== "new") options.push(choice("当店のソフトジェル", { source: "own", kind: "soft" }));
+        options.push(choice("他店のソフトジェル", { source: "other", kind: "soft" }));
       }
-      total -= 500;
-      details.push("当店での前回施術から3週間以内の付け替えなら、500円引きが適用されます。");
+      options.push(choice("ハードジェル・スカルプ", { kind: "hard" }));
+      return ask("付け替えオフについて教えてください。", options);
     }
-    return details.length ? ["**" + name + "は合計で税込" + yen(total) + "です。**",
-      "クーポン価格は" + yen(base) + "です。" + details.join(""), "ほかの追加料金・割引がない場合の金額です。"] : [];
+    if (s.kind !== "none" && !s.source && s.visit !== "new") return ask("今のネイルを付けたのはどちらですか？", [
+      choice("当店", { source: "own" }), choice("他店", { source: "other" }),
+    ]);
+    if (s.kind === "soft" && s.source === "other" && !s.visit) return ask("当店のご利用は初めてですか？", [
+      choice("初めて", { visit: "new" }), choice("再来", { visit: "repeat" }),
+    ], true);
+    if (s.source === "own" && s.within == null) return ask("当店での前回施術から3週間以内ですか？", [
+      choice("3週間以内（21日まで）", { within: true }), choice("22日以上", { within: false }),
+    ], true);
+    if (s.within === true && s.source !== "own") return priceHelp;
+    const offKey = s.kind === "soft" ? (s.source === "own" ? "own" : s.visit) : s.kind;
+    const fee = offKey === "none" ? 0 : OFF[offKey];
+    const discount = s.source === "own" && s.within ? BENEFIT : 0;
+    const base = baseAmount(s);
+    const label = { none: "オフなし", own: "当店オフ無料", new: "初回・他店ソフト無料",
+      repeat: "再来・他店ソフト＋" + yen(fee), hard: "ハード・スカルプオフ＋" + yen(fee) }[offKey];
+    if (!Number.isFinite(base + fee) || !label) return priceHelp;
+    return { id: "price_result", text: [
+      "**税込合計 " + yen(base + fee - discount) + "**",
+      courseName(s) + "\n" + (s.regular ? "通常" : "クーポン") + "価格 " + yen(base) + "\n" + label +
+        (discount ? "\n3週間以内の割引 −" + yen(discount) : ""),
+    ], links: [priceLink], next: [startPrice] };
+  }
+
+  // 曖昧な期間・日付・否定・追加メニューは推測で金額に変換しない。
+  function readPrice(t, prior) {
+    const s = { ...prior };
+    if (!prior && /はーど|すかるぷ/.test(t) && !offRequest.test(t) && !replaceWords.test(t)) return priceHelp;
+    const keys = coursesIn(t);
+    const foot = hasFoot(t);
+    if (keys.length > 1 || bothAreas.test(t) || (foot && hasHand(t)) || priceExtras.test(t)) return priceHelp;
+    if (keys.length) {
+      s.key = keys[0];
+      s.foot = foot || (s.foot && !hasHand(t));
+      if (s.foot && /^(standard|special|grad|french)$/.test(s.key)) return priceHelp;
+      t = t.replace(courseWords[s.key], "");
+    }
+    const set = (field, val) => {
+      if (s[field] != null && s[field] !== val) s.conflict = true;
+      s[field] = val;
+    };
+    t = t.replace(/(?:初回|新規|初めて|はじめて)(?:じゃ|では)(?:ない|ありません)/g, "再来")
+      .replace(/(?:はーど(?:じぇる)?|すかるぷ)(?:じゃ|では)(?:ない|ありません)/g, "おふ")
+      .replace(/通常(?:料金|価格)?|定価/g, () => { set("regular", true); return ""; })
+      .replace(/くーぽん(?:の?提示)?(?:なし|無し)?/g, () => { set("regular", false); return ""; })
+      .replace(/(?:前回(?:の)?(?:施術|来店)?(?:から)?|当店利用から)?(\d{1,3})(週間?半?|日)(?:と?(\d{1,2})日)?(以内|以上|後|目|経過|過ぎ|超え)?/g,
+        (all, n, unit, plus, end) => {
+          const days = Number(n) * (unit === "日" ? 1 : 7) + (unit.endsWith("半") ? 3.5 : 0) + Number(plus || 0);
+          if (!days || (unit === "日" && plus) || (end === "以上" && days <= 21) ||
+              (end === "以内" && days > 21) || (/^(過ぎ|超え)$/.test(end) && days < 21) ||
+              (unit === "日" && !end && !all.includes("前回") && !prior)) return all;
+          set("within", days <= 21 && !/^(過ぎ|超え)$/.test(end));
+          return "";
+        })
+      .replace(/おふ(?:は|が)?(?:なし|無し|不要|しない)/g, () => { set("kind", "none"); return ""; });
+    const tokens = [
+      [/ご?新規|初回|初めて|はじめて|初来店/g, "visit", "new"],
+      [/再来店?|りぴーたー|りぴーと|(?:[2-9]|二|三)回目/g, "visit", "repeat"],
+      [/他店|別の(?:店|さろん)/g, "source", "other"], [/自店|当店|こちらで|かなもで/g, "source", "own"],
+      [/そふと(?:じぇる)?/g, "kind", "soft"], [/はーど(?:じぇる)?|すかるぷ/g, "kind", "hard"],
+      [/おふ|付け替え|付けかえ|つけかえ|付替え?|つけ替え/g, "removal", true],
+    ];
+    for (const [re, field, value] of tokens) t = t.replace(re, () => { set(field, value); return ""; });
+    if (s.conflict || (s.kind === "none" && s.removal)) return priceHelp;
+    const rest = t.replace(/はんど|ふっと|じぇる|ねいる|めにゅー|こーす|料金|値段|価格|金額|いくら|何円|合計|総額|全部で|お会計|税込|割引|再来特典|になりますか?|ですか?|ください|教えて|込み?|あり|有り|つけて|付き|つき|付けて|含めて|なら|だと|の場合|その場合|[はがをのでとにもか、,+]/g, "");
+    if (rest || !s.key) return priceHelp;
+    if (!s.kind && !s.source && !s.removal && s.within == null && !prior &&
+        !/合計|総額|全部で|割引|お会計/.test(t) && s.key !== "custom") {
+      const base = baseAmount(s);
+      return { id: "price_base", calc: s, text: [
+        "**" + courseName(s) + "　税込" + yen(base) + "**", (s.regular ? "通常" : "クーポン") + "価格です。"
+      ], next: [priceChoice(s, "オフを含めて計算する", {})], links: [priceLink] };
+    }
+    return priceStep(s);
   }
 
   function applyBudget(pref, rows, text, notes) {
@@ -1639,14 +1742,10 @@ const INTENTS = [
       if (foot) add("footColor");
       notes.push("定額はその月のデザインからお選びください。");
     }
-    const area = pref.both ? "ハンド・フットの" : unknown && !comparison ? "" : foot ? "フットの" : "ハンドの";
-    if (pref.budget && !pref.quote?.length && heading === "おすすめメニュー") {
+    const area = unknown && !comparison ? "" : foot ? "フットの" : "ハンドの";
+    if (pref.budget && heading === "おすすめメニュー") {
       applyBudget(pref, rows, text, notes);
       if (rows.some(r => amountOf(r.price) > pref.budget)) heading = "料金比較";
-    }
-    if (pref.quote?.length && (pref.both || basic && !comparison)) {
-      text.unshift(...pref.quote);
-      heading = pref.both ? "各基本料金" : "基本料金";
     }
     const priceTitle = "**" + area + heading + "（税込クーポン価格）**";
     const next = [
@@ -1669,20 +1768,6 @@ const INTENTS = [
     }
     if (twoColors.test(t) && !pref.motif && !pref.finish)
       pref.finish = finishes.find(([, name]) => name === "ワンカラー");
-    if (bothAreas.test(t) && !pref.motif && !pref.avoid.length
-        && !/違い|比較|どっち|どちら|それぞれ/.test(t)) {
-      const types = finishes.filter(([re]) => re.test(t));
-      if (types.length && types.length <= 2 && types.every(([,s]) => ["ワンカラー","マグネット","フラッシュ","クリア"].includes(s))) {
-        const keys = types.map(([,s]) => basicKey(s, false));
-        const items = keys.map(k => DESIGN_MENU[k]);
-        const sum = amountOf(items[0].price) + amountOf(items.at(-1).price);
-        const parts = items.map(r => r.name + " " + yen(amountOf(r.price))).join("と");
-        pref.both = true;
-        pref.quote = ["**手足の基本料金は合計で税込" + yen(sum) + "です。**",
-          (items.length === 1 ? "ハンド・フットともに" + parts + "です。" : parts + "を手足で一つずつ選んだ場合です。") + "追加のオフ代や割引がある場合は金額が変わります。"];
-        return recommendedMenus(pref, types.map(r => r[2]), keys);
-      }
-    }
     // 単独の「マグネットフレンチ」と、別々のメニューの比較を区別する。
     if (!pref.avoid.length && !pref.motif && /違い|どっち|どちら|比較|(?<!っ)と|vs|or/.test(t)) {
       const options = [
@@ -1728,10 +1813,6 @@ const INTENTS = [
       }
     }
     const { motif, finish, mood, shade, foot, short, shape, quiet } = pref;
-    if (isBasicDesign(pref) && (bothAreas.test(t) || offRequest.test(t) || discountRequest.test(t))) {
-      const key = basicKey(finish[1], foot);
-      pref.quote = replacementPrice(t, pref, DESIGN_MENU[key]);
-    }
     const title = [shade, motif?.[1], finish?.[1]].filter(Boolean);
     const text = [];
     if (previous?.foot && foot && !motif && previous.finish?.[1] === "ワンカラー" && /^(マグネット|フラッシュ)$/.test(finish?.[1])) {
@@ -1852,7 +1933,11 @@ const INTENTS = [
 
     // 行う手続き・症状を、日付・メニュー名・デザインの語より優先する。
     const cancellation = /きゃんせる|取り消し|延期|りすけ|(?:日程|予約).*(?:変更|変え|ずら)/.test(t);
+    if (/予約.*(?:取り直|とり直|とりなお|取りなお)/.test(t)) return select("cancel");
+    if (/予約|当日/.test(t) && /(?:めにゅー|こーす)(?:を|の|だけ)?(?:変更|変え)/.test(t)
+        && !/きゃんせる|取り消し|日程|日時|延期|りすけ/.test(t)) return select("menu_change");
     if (cancellation) return select("cancel");
+    if (/(?:google|ぐーぐる|yahoo|やふー)(?:まっぷ|maps?|地図)/.test(t) && !/口コミ|くちこみ|れびゅー/.test(t)) return select("address");
     if (/遅刻|遅れ|間に合わ|まにあわ/.test(t)) return select("late");
     if (/あれるぎ|痛い|痛み|痛く|腫れ/.test(t)) return select("faq_health");
     // 送迎や子供同伴と、男性本人の施術希望を区別する。
@@ -1879,14 +1964,27 @@ const INTENTS = [
     const bookingFollowUp = asksFavor && (dated || afterBookingGuide)
       && !feeQuestion && !timeQuestion && !/教えて|営業|定休|休み/.test(t);
     if ((bookingRequest || bookingFollowUp) && !threeD) return select("reserve_request");
-    if (/他店/.test(t) && repair) return select("warranty_detail");
-    // 他店ジェルを外すだけの料金を、付け替え時のオフ料金で代用しない。
-    const offOnly = /(?:おふ|取る|とる|外す|はずす|落とす|おとす|除去|りむーぶ)(?:だけ|のみ)/.test(t);
+    // 「付け替えなし」を先に判定し、ジェルとスカルプの単独除去を区別する。
+    const noReplacement = /(?:付け?替え?|付け?かえ|つけかえ|つけ替え)(?:は|を|が)?(?:なし|無し|不要|しない|しません|せず|しなく|ではなく|じゃなく|ない|無い|なく|ず|ません)/.test(t);
+    const offOnly = /(?:おふ|取る|とる|外す|はずす|落とす|おとす|除去|りむーぶ)(?:する|をする)?(?:だけ|のみ)/.test(t)
+      || /(?:だけ|のみ)(?:を)?(?:おふ|外[しすせ]|はず[しすせ]|除去|取って|取る|取りたい)/.test(t);
     const noNewGel = /新しく(?:じぇるを)?(?:塗|ぬ)(?:る(?:予定|つもり)(?:は|が)?(?:ありません|ない)|りません|らない)/.test(t)
       || /(?:じぇる|ねいる)(?:は|を)(?:付け|つけ)(?:ません|ない)/.test(t);
-    if (/他店/.test(t) && !repair && !timeQuestion && !/付け替え|つけかえ|付替/.test(t)
-        && (offOnly || (removal && noNewGel && !threeD))) return select("other_off_only");
+    const removeAction = removal || /外せ|はず[しすせ]|取る|とる|取りたい|とりたい|取って|とって|落とす/.test(t);
+    const removalOnly = offOnly || (removeAction && (noReplacement || noNewGel || /(?:取って|外して|おふして)もらうだけ/.test(t)));
+    const noCourse = !replaceWords.test(t) && !coursesIn(t).length;
+    const standaloneOff = !repair && !threeD && !/保証|保障/.test(t);
+    if (standaloneOff && (removalOnly || (removeAction && noCourse))) {
+      if (parts || /あくりる|(?:\d+|[一二三四五六七八九十数何])本|一部|(?:親|人差し|中|薬|小|この|その)指|(?:指|ゆび)(?:だけ|のみ)|(?:爪|つめ)(?:だけ|のみ)|片手|片足|一枚/.test(t)) return select("phone_consult");
+      if (/すかるぷ/.test(t)) return select("sculpt_off_only");
+    }
+    if (standaloneOff && removalOnly) {
+      if (timeQuestion || (replaceWords.test(t) && !noReplacement && !noNewGel)) return select("phone_consult");
+      return select(/他店|別の(?:店|さろん)/.test(t) ? "other_off_only" : "off_only");
+    }
     // 保証とお直しの条件を、通常デザインの変更可否や来店周期で代用しない。
+    if (/保証|保障/.test(t) && /長さ(?:出し|だし)|(?:cm|せんち|mm|みり)以上/.test(t))
+      return select("length_warranty");
     if (/保証|保障/.test(t)) return select("warranty_detail");
     if (/お直し|直す|直して|直した|直せ|修理/.test(t) && !timeQuestion
         && (!/すかるぷ/.test(t) || parts || /色|からー|でざいん|ぴんく/.test(t))) return select("warranty_detail");
@@ -1918,16 +2016,20 @@ const INTENTS = [
         || /(?:2人|二人|ふたり|2名|二名)で予約/.test(t))) return select("faq_two_guests");
     const handAndFoot = bothAreas.test(t);
     const wantsTotal = feeQuestion || /合計|総額|全部で|合わせて|いくら|お会計/.test(t);
-    if (handAndFoot && wantsTotal && !timeQuestion) {
-      const p = designPrefs(t);
-      if (isBasicDesign(p) && !/違い|比較|どちら|どっち/.test(t)) return select("design_search");
-    }
+    if (/緑(?:色)?(?:の爪|に変|にな|っぽく|です)|(?:爪|自爪|爪の色|ねいるの色)(?:が|は)緑|ぐりーんねいる|変色して緑/.test(t)) return select("green");
+    const lifting = /取れ(?:た|て|まし|そう)|とれ(?:た|て|まし|そう)|剥がれ|はがれ|浮い|爪.*浮き|欠け|落ちた|ぱーつ落ち|すとーん落ち/;
+    if (lifting.test(t) && coursesIn(t).length && wantsTotal && !timeQuestion) return select("faq_lift");
+    if (/^(?:料金|合計|値段)(?:を)?計算(?:する|して|したい)?$/.test(t)) return select("price_calc");
+    const replacement = replaceWords.test(t) || offRequest.test(t);
+    const pricedCourse = coursesIn(t).length > 0;
+    if (pricedCourse && !timeQuestion && !offOnly && !noNewGel && !/比較|違い|どっち|どちら|料金表|価格表|料金一覧|おすすめ|予算/.test(t)
+        && (wantsTotal || discountRequest.test(t) || replacement && /込み/.test(t))) return select("price_calc");
     if (handAndFoot && feeQuestion) return choose("hand_other", "foot_menu");
     if (handAndFoot && /同じ日|同日|一緒|いっしょ|両方|同時|続け|まとめ|予約/.test(t)) return select("faq_hand_foot_day");
 
     // 受付条件や未確認の所要時間を、一般メニューの時間で代用しない。
     if ((repair || /長さ出し|長さだし/.test(t)) && timeQuestion) return select("phone_consult");
-    if (repair && removal) return select("warranty_detail");
+    if (repair && (removal || /他店/.test(t))) return select("warranty_detail");
     if (/保証|保障/.test(t) && /おふ|お直し|直して|りむーぶ/.test(t)) return select("warranty_detail");
     if (/何分前|何時間前/.test(t) && /予約|来店|到着|着く|行け|行く|行けば/.test(t)) return select("phone_consult");
     const changeColor = /(?:色|からー|配置)(?:を|は|の)?(?:変更|変え|替え|換え|替|換)|色違い/.test(t);
@@ -1941,11 +2043,13 @@ const INTENTS = [
     if (/でざいん|ねいるあーと/.test(t) && /電話で相談|相談を電話|電話番号/.test(t)) return select("phone_consult");
     if (/個別相談/.test(t)) return select("phone_consult");
     if (/^(かなもの|kanamoの)?予約(したい|は)?$/.test(t)) return select("reserve_how");
+    if (/料金表|めにゅー表|料金一覧|価格表|値段表/.test(t) && !/予約変更|きゃんせる/.test(t)) return select("menu");
+    if (!offOnly && !noNewGel && !repair && !handAndFoot) {
+      if (discountRequest.test(t)) return select("repeat");
+      if (/他店/.test(t) && replacement && !/方法|手順|ましん|やり方/.test(t)) return select("other_off");
+      if (/合計|総額|全部で/.test(t) && replacement) return select("price_calc");
+    }
     if (/周期|頻度|何週間/.test(t)) return select("lasting");
-    if (!offOnly && !noNewGel && !repair && !handAndFoot && !/通常料金|通常価格|定価|くーぽんなし|長さ出し/.test(t)
-        && (offRequest.test(t) && (wantsTotal || /込み|付替|付け替え/.test(t)) || discountRequest.test(t))
-        && (isBasicDesign(designPrefs(t)) || afterDesign && !designPrefs(t).finish && !designPrefs(t).motif))
-      return select("design_search");
 
     // スカルプの受付可否、オフ、修理、長さ出しを別の回答へ案内する。
     if (/すかるぷ/.test(t)) {
@@ -1971,7 +2075,6 @@ const INTENTS = [
     if (changeColor || /ぴんくにできる|この柄をぴんくにしたい/.test(t)) return select("faq_color");
     if (/行き方|道順|駅から/.test(t) && feeQuestion) return choose("route", "menu");
     if (/営業|何時|定休/.test(t) && feeQuestion) return choose("menu", "hours");
-    if (/緑(?:色)?(?:の爪|に変|にな|っぽく|です)|(?:爪|自爪|爪の色|ねいるの色)(?:が|は)緑|ぐりーんねいる|変色して緑/.test(t)) return select("green");
     if (/何色(?:ある|あります|から|選)|(?:からー|色)(?:は|の)?(?:何色|種類|数)/.test(t)) return select("color_count");
     if (/^じぇるねいる(?:は)?(?:できますか|やってますか|ありますか)$/.test(t)) return select("menu");
     if (/^(?:定額)?でざいん(?:を)?(?:選びたい|見たい)$/.test(t)) return select("catalog");
@@ -2039,8 +2142,11 @@ const INTENTS = [
   function botBubble(node) {
     const el = document.createElement("div");
     el.className = "msg bot";
+    const priceBubble = node.id === "price_result" || node.id === "price_calc" || node.id === "price_base";
+    if (priceBubble) el.classList.add("price-message");
     let html = "";
     (node.text || []).forEach((p) => { html += `<p>${md(p)}</p>`; });
+    if (priceBubble) html = html.replace(/[＋−]?[\d,]+円/g, amount => '<span class="amount">' + amount + '</span>');
     if (node.list) html += "<ul>" + node.list.map((li) => `<li>${md(li)}</li>`).join("") + "</ul>";
     if (node.table) {
       html += '<table class="price-table">' + node.table.map((r) =>
@@ -2093,7 +2199,7 @@ const INTENTS = [
         if (busy || wrap.classList.contains("done")) return;
         markAllDone();
         b.classList.add("picked");
-        go(n.to, n.label);
+        go(n.calc ? priceStep(n.calc) : n.to, n.label);
       });
       items.push(b);
     });
@@ -2149,18 +2255,37 @@ const INTENTS = [
     const hits = matchIntents(text, conversationContext(), lastNodeId());
     markAllDone();
     sug.innerHTML = "";
+    const last = history[history.length - 1];
+    const previous = last?.pref;
+    const t = norm(text);
+    const unclearNumber = /\d[\s、。・,]+\d/.test(text.normalize("NFKC"));
+    // 短い返答だけを前の質問につなぐ。別の質問や新たなメニューでは条件を引き継がない。
+    if (last?.calc) {
+      const positive = /^(?:はい|そうです|はいそうです)$/.test(t);
+      const negative = /^(?:いいえ|違います|いいえ違います)$/.test(t);
+      const picked = last.binary && (positive || negative) ? last.next[positive ? 0 : 1]
+        : last.next.find(o => norm(o.label) === t);
+      if (picked) {
+        go(picked.calc ? priceStep(picked.calc) : picked.to, text);
+        return;
+      }
+      const shortAnswer = /^(?:(?:初めて|はじめて|初回|新規|再来(?:店)?|2回目|二回目|他店|自店|当店|そふと(?:じぇる)?|はーど(?:じぇる)?|すかるぷ|おふ(?:なし|無し|あり|込み)?|前回から|\d+(?:日|週間?半?)(?:以内|以上|後|目)?)(?:(?:じゃ|では)(?:ない|ありません))?(?:です|で|の|になります|の場合|なら|だと|と)?){1,6}$/;
+      const reply = t.replace(/^(?:はい|いいえ)/, "");
+      const unaskedRemoval = last.id === "price_base" && /すかるぷ|はーど/.test(reply) && !offRequest.test(reply);
+      if (last.calc.key && !unaskedRemoval && shortAnswer.test(reply)) {
+        go(unclearNumber ? priceHelp : readPrice(reply, last.calc), text);
+        return;
+      }
+    }
     if (!hits.length) { go("unknown", text); return; }
     const top = hits[0];
     const rivals = hits.filter((h) => h.score === top.score && h.it.to !== top.it.to);
-    const last = history[history.length - 1];
-    const previous = last?.pref;
-    // 付け替えの不足情報への短い返答だけに、直前のオフの種類を補う。
-    if (previous?.pendingOff && /^(?:初めて|初回|新規|再来|2回目|二回目|他店|自店|そふとじぇる|はーどじぇる)(?:です|になります|の場合|なら|だと)?$/.test(norm(text))) {
-      go(designReply(previous.pendingOff + norm(text), previous), text);
+    if (top.it.to === "price_calc" && !rivals.length) {
+      go(unclearNumber ? priceHelp : coursesIn(t).length ? readPrice(t) : priceStep({}), text);
       return;
     }
     if (top.it.to === "design_price" && previous && last.table && priceFollowUp.test(norm(text))) {
-      go(previous.quote?.length ? { ...last, text: [...previous.quote, last.text.at(-1)] } : last, text);
+      go(last, text);
       return;
     }
     if (top.it.to === "design_search" && !rivals.length) {
@@ -2178,7 +2303,7 @@ const INTENTS = [
   function showSuggestions() {
     const t = input.value.trim();
     sug.innerHTML = "";
-    if (!t || busy) return;
+    if (!t || busy || history.at(-1)?.calc) return;
     const hits = matchIntents(t, conversationContext(), lastNodeId());
     const seen = new Set();
     const list = hits.filter((h) => { if (seen.has(h.it.to)) return false; seen.add(h.it.to); return true; }).slice(0, 4);
@@ -2191,7 +2316,7 @@ const INTENTS = [
       b.type = "button";
       const design = h.it.to === "design_search" || h.it.to === "design_price";
       b.textContent = h.it.to === "design_search" ? "この条件でデザインを相談する" : h.it.q;
-      b.addEventListener("click", () => { if (busy) return; input.value = ""; answer(design ? t : h.it.q); });
+      b.addEventListener("click", () => { if (busy) return; input.value = ""; answer(design || h.it.to === "price_calc" ? t : h.it.q); });
       sug.appendChild(b);
     });
   }
@@ -2230,7 +2355,7 @@ const INTENTS = [
     go("start", "最初のメニューに戻る", true);
   });
   btnClose.addEventListener("click", () => {
-    if (parent === window) { location.href = "index.html"; return; }
+    if (parent === window) { location.href = "/"; return; }
     savedScrollTop = log.scrollTop;
     const edge = log.getBoundingClientRect().top;
     savedAnchor = [...log.children].find(el => el.getBoundingClientRect().bottom > edge);

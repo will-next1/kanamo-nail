@@ -20,7 +20,7 @@
 .desktop-nav{font-size:12px}.hero-description,.concept-text p,.heading-note,.salon-copy>p:not(.section-en),.faq-answer{font-size:13px}.hero-place{font-size:12px}.hero-stations{font-size:11px}.menu-description,.visit-grid p{font-size:12px}.faq-item summary{font-size:13px}.collection-note,.small-print{font-size:11px}.photo-dialog>img{height:auto}
 @media(max-width:1100px) and (min-width:761px){.desktop-nav{font-size:11px;gap:14px}.hero-place{font-size:10px}.hero-stations{font-size:10px}.hero-actions{flex-wrap:wrap;gap:12px}.hero-description{font-size:12px}}
 @media(max-width:760px){.hero-place{font-size:10px}.hero-description{font-size:13px;line-height:2}.hero-stations{font-size:10px}.hero-actions .button,.hero .quiet-link{font-size:12px}.hero-actions{gap:18px}.concept-text p,.salon-copy>p:not(.section-en){font-size:13px;line-height:2.15}.heading-note{font-size:12px}.gallery-item p{font-size:11px;letter-spacing:0}.collection-note,.small-print{font-size:11px}.menu-description{font-size:12px;line-height:1.85}.menu-copy h3{font-size:12px}.menu-copy .text-link{font-size:11px;min-height:44px}.menu-inclusions>div>p{font-size:13px}.menu-help{font-size:11px}.visit-grid p{font-size:12px}.faq-item summary,.faq-answer{font-size:13px}.faq-heading>p{font-size:12px}.salon-info dt{font-size:11px}.salon-info dd{font-size:12px}.reservation>p:not(.eyebrow){font-size:12px}.footer-top .text-link{font-size:10px}.menu-photo{min-height:190px}.menu-top>.serif{font-size:28px}}
-.price-note{font-size:11px;color:var(--muted);margin:-20px 0 25px;line-height:1.9}@media(max-width:760px){.price-note{font-size:11px;margin:-8px 0 25px}}
+.price-note{font-size:12px;color:var(--muted);margin:-20px 0 25px;line-height:1.9}@media(max-width:760px){.price-note{font-size:12px;margin:-8px 0 25px}}
 
 /* Keep the remaining footer links balanced after removing the FAQ. */
 .footer-top nav{grid-template-columns:repeat(3,max-content)}
@@ -221,6 +221,7 @@ main .button,main .button:hover{border-color:var(--button-border);border-radius:
   animation:included-panel-fade 12s linear infinite,included-panel-ink 12s steps(1,end) infinite;
 }
 .menu-inclusions .tiny-label,.menu-inclusions .small-print{color:inherit}
+.menu-inclusions .small-print{font-size:13px;line-height:1.9;text-wrap:pretty}
 @keyframes included-panel-fade{
   0%,35%,100%{background-color:#f7f7f7}
   45%,90%{background-color:#757575}
@@ -303,3 +304,55 @@ main .button,main .button:hover{border-color:var(--button-border);border-radius:
 }
 @keyframes hero-mobile-snow-fade{0%,25%,100%{opacity:0}45%,80%{opacity:1}}
 @media(max-width:760px) and (prefers-reduced-motion:reduce){.hero-light::before,.hero-light::after{animation:none;opacity:1}}
+
+/* 施術・料金・保証へのご案内 */
+.concept-text .care-heading{font:500 clamp(14px,1.25vw,17px)/1.9 var(--serif);letter-spacing:.045em;margin:22px 0 0;text-wrap:balance}
+.concept-text .care-heading+p{margin-top:6px}
+.concept-text>.text-link,.guide-action{margin-top:20px}
+.guide-action{display:flex;justify-content:flex-end}
+.guide-action .text-link,.concept-text>.text-link{font-size:13px;gap:18px;min-height:44px;max-width:100%;text-wrap:balance}
+.footer-top nav.footer-guide{grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:clamp(26px,5vw,72px)}
+.footer-top .footer-guide .text-link{justify-content:space-between;min-height:44px;gap:14px;font-size:12px}
+@media(max-width:960px){
+  .footer-top nav.footer-guide{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row;max-width:320px}
+  .footer-top .footer-guide .text-link{width:100%;border-bottom:1px solid var(--line)}
+}
+@media(max-width:760px){
+  .guide-action{justify-content:flex-start}
+  .guide-action .text-link,.concept-text>.text-link{gap:10px;font-size:12px}
+  .footer-top nav.footer-guide{max-width:none}
+}
+
+.care-heading>span,.guide-label>span{display:inline-block}
+.guide-action .text-link>.guide-label{font-size:inherit;line-height:1.8;margin:0}
+@media(max-width:760px){
+  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .concept-text .care-heading{display:flex;flex-wrap:wrap}
+  .guide-action .text-link>.guide-label{display:flex;flex-wrap:wrap}
+}
+/* タブレットでも見出しを意味のまとまりで折り返す。 */
+.concept-text .heading-phrase{display:inline-block;max-width:100%}
+@media(min-width:761px) and (max-width:1100px){
+  .design h2 .mobile-only{display:block}
+  .concept-text p,.design .heading-note p{text-wrap:balance}
+}
+@media(min-width:761px) and (max-width:900px){
+  .concept-text p br,.design .heading-note p br{display:none}
+  .design .heading-note{max-width:42%}
+}
+/* 高さの限られたスマホでは、写真とタップ領域の大きさを保って余白を調整。 */
+@media(max-width:760px) and (max-height:740px){
+  .hero{padding-top:16px}
+  .hero-place{margin:10px 0 6px}
+  .hero h1{line-height:1.62}
+  .hero-description{margin-top:9px;line-height:1.8}
+  .hero-actions{margin-top:14px}
+  .hero-stations{margin-top:10px}
+  .hero-art{margin-top:22px;transform:none}
+}
+@media(max-width:359px) and (max-height:740px){
+  .hero{padding-inline:18px}
+  .hero-description{font-size:12px;letter-spacing:0}
+  .hero-actions{column-gap:12px}
+  .hero-actions .button{padding-inline:12px;gap:12px}
+}
