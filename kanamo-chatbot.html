@@ -218,11 +218,23 @@
   }
   .kb-form button:hover { background: var(--rose); color: var(--rose-ink); }
   .kb-bar { border-top: 0; padding-top: 10px; }
-  .kb-panel[data-size="large"] .kb-form input { font-size: 18px; }
-
-  .kb-panel[data-size="large"] { --fs: 18px; }
+  .kb-panel[data-size="large"] { font-size: 18px; }
+  .kb-panel[data-size="large"] .kb-form input,
+  .kb-panel[data-size="large"] .price-table th { font-size: inherit; }
+  .kb-panel[data-size="large"] .price-table th { text-wrap: balance; }
+  .kb-panel[data-size="large"] .price-table small { font-size: 16px; text-wrap: pretty; }
   .kb-panel[data-size="large"] .choice { font-size: 18px; min-height: 62px; }
-  .kb-panel[data-size="large"] .kb-bar button, .kb-panel[data-size="large"] .kb-bar a { font-size: 15px; }
+  .kb-panel[data-size="large"] .kb-log .eyebrow { font-size: 14px; }
+  .kb-panel[data-size="large"] .kb-bar button, .kb-panel[data-size="large"] .kb-bar a,
+  .kb-panel[data-size="large"] .kb-ask button { font-size: 15px; }
+  @media (max-width: 440px) {
+    .kb-panel[data-size="large"] .price-table tr { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .kb-panel[data-size="large"] .price-table th { border-bottom: 0; padding-bottom: 0; }
+    .kb-panel[data-size="large"] .price-table td { padding-top: 2px; }
+  }
+  @media (max-width: 360px) {
+    .kb-panel[data-size="large"] .kb-bar :is(button, a) { gap: 4px; letter-spacing: .02em; }
+  }
   @media (max-height: 480px) {
     .kb-head { padding-top: 8px; padding-bottom: 8px; }
     .kb-log { padding-top: 8px; padding-bottom: 8px; }
@@ -2376,10 +2388,28 @@ const INTENTS = [
     });
   });
   btnSize.addEventListener("click", () => {
+    // 文字の折り返しが変わっても、読んでいる行を同じ位置に保つ。
+    const middle = () => log.getBoundingClientRect().top + log.clientHeight / 2;
+    const center = middle();
+    const atStart = log.scrollTop <= 1;
+    const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 1;
+    const anchor = [...log.querySelectorAll(".bubble p, .bubble li, tr, .choice, .user .bubble")]
+      .find(el => el.getBoundingClientRect().bottom > center);
+    const position = () => {
+      const rect = anchor.getBoundingClientRect();
+      return rect.top + rect.height / 2 - middle();
+    };
+    const offset = anchor && position();
     const large = panel.dataset.size !== "large";
     panel.dataset.size = large ? "large" : "normal";
     btnSize.setAttribute("aria-pressed", String(large));
     btnSize.textContent = large ? "文字 標準" : "文字 大";
+    btnSize.title = large ? "文字を標準に戻す" : "文字を大きく";
+    if (atStart || atEnd) {
+      log.scrollTo({ top: atStart ? 0 : log.scrollHeight, behavior: "instant" });
+    } else if (anchor) {
+      log.scrollBy({ top: position() - offset, behavior: "instant" });
+    }
   });
 
   history = ["start"];
