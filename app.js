@@ -35,8 +35,10 @@ document.querySelectorAll('[data-photo]').forEach(button => {
     image.src = button.dataset.photo;
     image.alt = button.dataset.caption;
     const thumbnail = button.querySelector('img');
-    image.width = thumbnail.naturalWidth || Number(thumbnail.getAttribute('width'));
-    image.height = thumbnail.naturalHeight || Number(thumbnail.getAttribute('height'));
+    // With sizes, naturalWidth reflects the thumbnail slot, not the full photo.
+    const useFullSize = thumbnail.hasAttribute('sizes');
+    image.width = (!useFullSize && thumbnail.naturalWidth) || Number(thumbnail.getAttribute('width'));
+    image.height = (!useFullSize && thumbnail.naturalHeight) || Number(thumbnail.getAttribute('height'));
     dialog.querySelector('p').textContent = button.dataset.caption;
     dialog.showModal();
     document.body.classList.add('modal-open');
